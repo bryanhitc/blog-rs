@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use clap::{arg, command, Parser};
+use clap::Parser;
 use htb::{BucketCfg, HTB};
 use parking_lot::Mutex;
 use quantiles::ckms::CKMS;
@@ -316,21 +316,19 @@ async fn worker(
     request_base: Arc<Request>,
 ) -> anyhow::Result<()> {
     let timeout = Duration::from_secs(1);
-    loop {
-        while throttler.take_with_timeout(timeout).await {
-            let request = request_base
-                .try_clone()
-                .ok_or_else(|| anyhow::format_err!("Unable to clone request"))?;
-            let start_time = Instant::now();
-            client.execute(request).await?;
-            let latency = start_time.elapsed();
-            {
-                let mut stats = stats.lock();
-                stats.register_req(latency);
-                stats.print_if_ready();
-            }
+    while throttler.take_with_timeout(timeout).await {
+        let request = request_base
+            .try_clone()
+            .ok_or_else(|| anyhow::format_err!("Unable to clone request"))?;
+        let start_time = Instant::now();
+        client.execute(request).await?;
+        let latency = start_time.elapsed();
+        {
+            let mut stats = stats.lock();
+            stats.register_req(latency);
+            stats.print_if_ready();
         }
-
-        panic!("worker timed out. should implement pseudo control theory auto ramp up/down (similar to TCP)");
     }
+
+    panic!("worker timed out. should implement pseudo control theory auto ramp up/down (similar to TCP)");
 }

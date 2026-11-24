@@ -40,12 +40,22 @@ struct AppState {
     html_cache: HashMap<String, String>,
 }
 
-// Our custom Askama filter to replace spaces with dashes in the title
+// Our custom Askama filters
 mod filters {
+    use askama::filters::Safe;
 
-    // now in our templates with can add tis filter e.g. {{ post_title|rmdash }}
-    pub fn rmdashes(title: &str) -> askama::Result<String> {
+    // now in our templates with can add tis filter e.g. {{ post_title|rmdashes }}
+    #[askama::filter_fn]
+    pub fn rmdashes(title: &str, _: &dyn askama::Values) -> askama::Result<String> {
         Ok(title.replace('-', " "))
+    }
+
+    #[askama::filter_fn]
+    pub fn markdown(body: &str, _: &dyn askama::Values) -> askama::Result<Safe<String>> {
+        Ok(Safe(comrak::markdown_to_html(
+            body,
+            &comrak::Options::default(),
+        )))
     }
 }
 
@@ -148,11 +158,9 @@ fn main() {
 
     let app = Router::new()
         .route("/", get(index))
-        .route("/post/:query_title", get(post))
+        .route("/post/{query_title}", get(post))
         .with_state(app_state)
         .nest_service("/assets", ServeDir::new("assets"));
-    axum::Server::bind(&"0.0.0.0:8080".parse().unwrap())
-        .serve(app.into_make_service())
-        .await
-        .unwrap();
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
 }

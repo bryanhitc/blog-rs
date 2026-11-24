@@ -15,15 +15,16 @@ path = "src/stress.rs"
 
 [dependencies]
 anyhow = "1"
-askama = {version="0.12.0", features=["markdown"]}
-axum =  "0.6.4"
-clap = { version = "4.3.3", features = ["derive"] }
-htb = "0.2.2"
-parking_lot = "0.12"
+askama = "0.16.1"
+axum = "0.8.9"
+clap = { version = "4.6.9", features = ["derive"] }
+comrak = { version = "1.2.0", default-features = false }
+htb = "0.2.4"
+parking_lot = "0.13"
 quantiles = "0.7.1"
-reqwest = "0.11.18"
-tokio = {version="1.13.0", features = ["macros", "rt-multi-thread", "signal"]}
-tower-http = {version = "0.4", features=["full"]}
+reqwest = "0.13.5"
+tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread", "signal"] }
+tower-http = {version = "0.7", features=["full"]}
 
 [profile.release]
 debug = true
